@@ -681,6 +681,13 @@ MainView::MainView (ParagonX1AudioProcessor& processorToShow)
     applyFinish();
     applyRackView();
 
+    // CHECK FOR UPDATES (0.57.0): SETTINGS lit while a newer version is out, and after an
+    // update the first window opens on SETTINGS once, saying "UPDATED TO x.y.z".
+    updates->addChangeListener (this);
+    if (updates->noteWindowOpened())
+        showPage (Page::settings);
+    showUpdateBadge();
+
     // The modified marker, tempo and undo state can change from the audio
     // thread or the host, so poll them. 30 Hz for the TAP light's flash.
     startTimerHz (30);
@@ -691,6 +698,7 @@ MainView::MainView (ParagonX1AudioProcessor& processorToShow)
 
 MainView::~MainView()
 {
+    updates->removeChangeListener (this);
     Finish::changes().removeChangeListener (this);
     audioProcessor.rigBroadcaster.removeChangeListener (this);
 }
@@ -1008,8 +1016,23 @@ void MainView::changeListenerCallback (juce::ChangeBroadcaster* source)
         applyFinish();
         return;
     }
+    if (source == &updates.get())
+    {
+        showUpdateBadge();
+        return;
+    }
 
     refreshRig();
+}
+
+void MainView::showUpdateBadge()
+{
+    const auto lit = updates->isUpdateReady();
+    settingsTab.setBadge (lit);
+    settingsButton.setBadge (lit);
+    const auto tip = lit ? "Paragon PR7-V " + updates->getAnswer()->newest + " is out: see SETTINGS" : juce::String();
+    settingsTab.setTooltip (tip.isNotEmpty() ? tip : juce::String ("Tuner, MIDI and other settings"));
+    settingsButton.setTooltip (tip.isNotEmpty() ? tip : juce::String ("Settings"));
 }
 
 void MainView::paint (juce::Graphics& g)

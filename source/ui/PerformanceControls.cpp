@@ -74,6 +74,20 @@ IconButton::IconButton (const juce::String& name, Icons::Type iconType, const ju
 
 void IconButton::paintButton (juce::Graphics& g, bool highlighted, bool down)
 {
+    paintContent (g, highlighted, down);
+    if (badge)
+    {
+        const auto size = juce::jlimit (6.0f, 9.0f, (float) getHeight() * 0.22f);
+        const auto dot = juce::Rectangle<float> (size, size).withPosition ((float) getWidth() - size - 2.0f, 2.0f);
+        g.setColour (ParagonColours::accent.withAlpha (0.35f));
+        g.fillEllipse (dot.expanded (2.0f));
+        g.setColour (ParagonColours::accent);
+        g.fillEllipse (dot);
+    }
+}
+
+void IconButton::paintContent (juce::Graphics& g, bool highlighted, bool down)
+{
     auto bounds = getLocalBounds().toFloat().reduced (0.5f);
     const auto on = getToggleState();
 

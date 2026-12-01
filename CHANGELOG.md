@@ -2,6 +2,21 @@
 
 Each version's notes appear on its GitHub Release page.
 
+## 0.57.0
+
+- **CHECK FOR UPDATES**, as the studio (PR7-S) has it: on the SETTINGS page, under ABOUT.
+  - **CHECK FOR UPDATES** asks GitHub whether a newer Paragon PR7-V is out. It says **UP TO DATE**, or **"0.58.0 IS READY"** with the notes of every version newer than yours (newest first) and three choices: **UPDATE**, **DOWNLOAD ONLY** and **LATER**.
+  - **A quiet check**: when a PR7-V window opens, at most once a day, it asks on its own. It never shows anything or downloads anything; if a newer version is out, it only lights the SETTINGS tab and gear key (a small orange dot) and the key, which then reads **UPDATE READY**. Switch it off with "Check once a day when the window opens", beside the key.
+  - **DOWNLOAD ONLY** downloads the zip into `Documents\Paragon\Paragon PR7-V\Updates` and shows it to you. A progress bar with **CANCEL** shows the download; a download that fails, is cancelled or stops short is deleted, and nothing is changed.
+  - **UPDATE** downloads and unpacks it, then installs it **when you close your DAW**. A plug-in can't replace itself while the DAW has it loaded (Windows locks the file), so a small installer waits for your DAW to close, then copies the new `Paragon PR7-V.vst3` over the one the DAW loaded. It restarts nothing. The panel says **"THE UPDATE INSTALLS WHEN YOU CLOSE <your DAW>"**. On Windows the installer is a small black window: leave it open until you've closed the DAW. What it did is written to `update log.txt` in the same Updates folder.
+  - **If PR7-V's folder can't be written**, it says so and opens the unpacked folder, so you can copy `Paragon PR7-V.vst3` across yourself (with the DAW closed). **This is the usual case on Windows**: `C:\Program Files\Common Files\VST3`, where the install notes put it, needs administrator rights, which a DAW normally doesn't have. So on most Windows PCs UPDATE saves you the download and the unzipping, and the last step (dragging the folder across, Windows asking for permission) is yours.
+  - **After the update**, the first PR7-V window you open goes to SETTINGS once and says **"UPDATED TO 0.58.0"**. If the copy didn't happen, it says so there instead and names the log.
+  - It asks GitHub for the list of releases and nothing else: no account, no details about you or your computer.
+  - The checking and downloading parts are the studio's own code, shared unchanged across the PR7 plug-ins. PR7-V adds its release names, its folders and the install step.
+  - **What couldn't be checked here:** the swap itself inside a real DAW on Windows (the waiting for the DAW to close and the copy over the loaded plug-in). The tests check every step they can without one: reading GitHub's answer, the notes, the zip, finding the installed `.vst3`, the installer script, and the messages after the next load.
+  - Linux builds now use libcurl for the connection to GitHub; Windows uses its own.
+  - Nothing in the sound changes.
+
 ## 0.56.2
 
 - **AURORA is 10% less bright**, as PR7-B has it. Full pearl white was a lot to look at for long, almost dazzling. Now the pearl is drawn at 90% of its old brightness: the chassis, the face, its panels, the rack unit (FACEPLATE) and the expression pedal, shine and highlights included. Pure white becomes 230 out of 255, so it still reads clearly as a white pearl unit, just without the glare.

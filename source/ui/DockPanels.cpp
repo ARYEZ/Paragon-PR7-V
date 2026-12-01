@@ -76,13 +76,64 @@ SettingsPage::SettingsPage (ParagonX1AudioProcessor& p)
     Finish::changes().addChangeListener (this);
     showFinish();
 
-    for (auto* component : std::initializer_list<juce::Component*> { &reference, &muteWhileTuning, &ccBox, &openFolder, &obsidian, &aurora })
+    checkUpdates.onClick = [this]
+    {
+        // Lit: the answer already in hand is shown again; otherwise GitHub is asked.
+        if (updates->isUpdateReady())
+            updates->handleAnswer (*updates->getAnswer(), false);
+        else
+            updates->check (false);
+    };
+    autoUpdates.setColour (juce::ToggleButton::textColourId, ParagonColours::text);
+    autoUpdates.setTooltip ("When a PR7-V window opens, at most once a day, asks GitHub whether a newer version is out. "
+                            "It only lights SETTINGS and this key; nothing is downloaded until you choose to.");
+    autoUpdates.onClick = [this] { updates->setAutoCheck (autoUpdates.getToggleState()); };
+    updatePanel.onShowChanged = [this] { showUpdates(); };
+    updates->addChangeListener (this);
+
+    for (auto* component : std::initializer_list<juce::Component*> { &reference, &muteWhileTuning, &ccBox, &openFolder, &obsidian, &aurora,
+                                                                      &checkUpdates, &autoUpdates })
         addAndMakeVisible (component);
+    addChildComponent (updatePanel);
+    showUpdates();
+    startTimer (5000);
 }
 
 SettingsPage::~SettingsPage()
 {
+    updates->removeChangeListener (this);
     Finish::changes().removeChangeListener (this);
+}
+
+void SettingsPage::changeListenerCallback (juce::ChangeBroadcaster* source)
+{
+    if (source == &Finish::changes())
+        showFinish();
+    else
+        showUpdates();
+}
+
+void SettingsPage::timerCallback()
+{
+    stopTimer();
+    updates->checkIfDue();
+}
+
+void SettingsPage::showUpdates()
+{
+    const auto lit = updates->isUpdateReady();
+    checkUpdates.setButtonText (lit ? "UPDATE READY" : updates->isChecking() ? "CHECKING..." : "CHECK FOR UPDATES");
+    styleButton (checkUpdates, lit);
+    checkUpdates.setTooltip (lit ? updates->getAnswer()->newest + " is out: click to see what's new and update"
+                                 : "Asks GitHub whether a newer Paragon PR7-V is out, and shows what's new in it");
+    autoUpdates.setToggleState (updates->getAutoCheck(), juce::dontSendNotification);
+    const auto show = updatePanel.wantsToShow();
+    if (updatePanel.isVisible() != show)
+    {
+        updatePanel.setVisible (show);
+        if (show)
+            updatePanel.toFront (false);
+    }
 }
 
 void SettingsPage::showFinish()
@@ -127,6 +178,7 @@ void SettingsPage::paint (juce::Graphics& g)
              juce::String ("Paragon PR7-V v") + JucePlugin_VersionString
                  + ". Free and open source under the GNU AGPLv3.\n"
                    "Built with JUCE (AGPLv3) and the Inter typeface (SIL OFL).");
+    // (CHECK FOR UPDATES and its toggle sit under this text.)
 }
 
 void SettingsPage::resized()
@@ -152,4 +204,10 @@ void SettingsPage::resized()
     const auto buttonWidth = juce::jmin (150, (finishButtons.getWidth() - 12) / 2);
     obsidian.setBounds (finishButtons.removeFromLeft (buttonWidth));
     aurora.setBounds (finishButtons.withTrimmedLeft (12).removeFromLeft (buttonWidth));
+
+    auto updateRow = aboutArea.reduced (24, 18).withTrimmedTop (100).removeFromTop (32);
+    checkUpdates.setBounds (updateRow.removeFromLeft (190));
+    updateRow.removeFromLeft (16);
+    autoUpdates.setBounds (updateRow);
+    updatePanel.setBounds (getLocalBounds());
 }

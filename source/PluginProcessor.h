@@ -4,6 +4,7 @@
 #include <mutex>
 
 #include "LevelMeterSource.h"
+#include "PluginUpdates.h"
 #include "dsp/InputTap.h"
 #include "dsp/TapTempo.h"
 #include "dsp/effects/CompGate.h"
@@ -419,6 +420,10 @@ private:
     TapTempo tapCounter;
 
     LevelMeterSource inputMeter, outputMeter;
+
+    // CHECK FOR UPDATES (0.57.0): one per DAW process, kept while a PR7-V is loaded, so a check or
+    // download goes on when the window closes and closing the window never waits for the network.
+    juce::SharedResourcePointer<PluginUpdates> updates;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ParagonX1AudioProcessor)
 };

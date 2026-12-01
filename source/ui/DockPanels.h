@@ -4,6 +4,7 @@
 
 #include "PluginProcessor.h"
 #include "ui/Icons.h"
+#include "ui/UpdatePanel.h"
 
 // The panels along the bottom of the PROCESSOR page:
 //
@@ -21,9 +22,10 @@ namespace DockStyle
 //==============================================================================
 // SETTINGS: tuner reference pitch and mute, the expression pedal's MIDI
 // controller, the unit's finish, where rigs are kept, and what the plugin
-// is built from.
+// is built from, with CHECK FOR UPDATES (0.57.0) under ABOUT.
 class SettingsPage final : public juce::Component,
-                           private juce::ChangeListener
+                           private juce::ChangeListener,
+                           private juce::Timer
 {
 public:
     explicit SettingsPage (ParagonX1AudioProcessor&);
@@ -32,6 +34,10 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
     void visibilityChanged() override;
+
+    juce::TextButton& getCheckUpdatesKey() noexcept { return checkUpdates; }
+    juce::ToggleButton& getAutoUpdatesToggle() noexcept { return autoUpdates; }
+    UpdatePanel& getUpdatePanel() noexcept { return updatePanel; }
 
 private:
     ParagonX1AudioProcessor& processor;
@@ -43,6 +49,15 @@ private:
     juce::TextButton obsidian { "OBSIDIAN" }, aurora { "AURORA" };
     juce::Rectangle<int> tunerArea, expressionArea, finishArea, rigsArea, aboutArea;
 
-    void changeListenerCallback (juce::ChangeBroadcaster*) override { showFinish(); }
+    // CHECK FOR UPDATES: lit as UPDATE READY when a newer version is out; the panel covers
+    // the page while it has something to show. The quiet check starts 5 s after the window opens.
+    juce::SharedResourcePointer<PluginUpdates> updates;
+    juce::TextButton checkUpdates { "CHECK FOR UPDATES" };
+    juce::ToggleButton autoUpdates { "Check once a day when the window opens" };
+    UpdatePanel updatePanel;
+
+    void changeListenerCallback (juce::ChangeBroadcaster*) override;
+    void timerCallback() override;
     void showFinish();
+    void showUpdates();
 };
