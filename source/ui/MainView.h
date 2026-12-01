@@ -107,6 +107,8 @@ public:
     // switches it, and clicking a block in the chain shows it. Each window
     // has its own: it isn't saved, and isn't shared with other PR7-V windows.
     bool isRackShown() const noexcept { return rackShown; }
+    bool isShowingSettings() const noexcept { return page == Page::settings; }
+    bool isSettingsLit() const noexcept { return settingsTab.hasBadge(); }
     void setRackShown (bool shown);
 
     void paint (juce::Graphics&) override;
@@ -199,6 +201,8 @@ private:
     // Other pages
     RigBrowser rigBrowser;
     SettingsPage settingsPage;
+    juce::SharedResourcePointer<PluginUpdates> updates;   // (0.57.0) lights SETTINGS while a newer version is out
+    void showUpdateBadge();
     std::vector<juce::Component*> processorPage;
     Page page = Page::processor;
     bool rackShown = false;

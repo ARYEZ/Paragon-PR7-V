@@ -184,6 +184,53 @@ TEST_CASE ("Render the editor to a PNG", "[.][snapshot]")
     if (showPresets)
         if (auto* tab = dynamic_cast<juce::Button*> (findById (*editor, "presetsTab")))
             tab->onClick();
+    // PARAGON_SNAPSHOT_UPDATE=lit|ready|downloading|waiting|uptodate|installed (0.57.0): CHECK FOR UPDATES with an
+    // example answer handed in (no network): lit = a quiet check found one (SETTINGS lit), the rest the panel.
+    if (const auto update = juce::SystemStats::getEnvironmentVariable ("PARAGON_SNAPSHOT_UPDATE", {}); update.isNotEmpty())
+    {
+        juce::SharedResourcePointer<PluginUpdates> updates;
+        updates->resetForTests();
+        juce::String error;
+        const auto releases = paragon::updates::parseReleases (R"([
+          { "tag_name": "v0.58.0", "draft": false, "prerelease": false, "html_url": "x",
+            "body": "**Sharper doubles.** The DOUBLER's takes line up tighter on fast words.\n\n* A new rig bank\n* The rack opens faster\n\n## Installing\n\nDownload the zip.",
+            "assets": [ { "name": "ParagonPR7-V-v0.58.0-Linux-VST3.zip", "size": 9000000, "browser_download_url": "l" },
+                        { "name": "ParagonPR7-V-v0.58.0-Windows-VST3.zip", "size": 9000000, "browser_download_url": "w" } ] },
+          { "tag_name": "v0.57.1", "draft": false, "prerelease": false, "html_url": "y",
+            "body": "## 0.57.1\n- CHECK FOR UPDATES remembers LATER.\n\n## Installing\nnot this", "assets": [] } ])", error);
+        auto source = PluginUpdates::source();
+        source.currentVersion = "0.57.0";
+        const auto answer = paragon::updates::answerFrom (source, releases);
+        updates->handleAnswer (answer, update == "lit");
+        if (update == "downloading")
+        {
+            updates->download (true);
+            updates->setProgressForTests (0.42);
+        }
+        else if (update == "uptodate")
+            updates->handleAnswer (paragon::updates::answerFrom (PluginUpdates::source(), {}), false);
+        else if (update == "waiting" || update == "installed")
+        {
+            const juce::TemporaryFile temp;
+            const auto unpacked = temp.getFile().getChildFile ("0.58.0").getChildFile (PluginUpdates::bundleName);
+            const auto installed = temp.getFile().getChildFile ("VST3").getChildFile (PluginUpdates::bundleName);
+            unpacked.createDirectory();
+            installed.createDirectory();
+            updates->installFrom (unpacked.getParentDirectory(), update == "installed" ? juce::String (JucePlugin_VersionString) : juce::String ("0.58.0"),
+                                  installed, update == "installed" ? 1 : paragon::updates::currentProcessId());
+            if (update == "installed")
+            {
+                updates->resetForTests();   // (keeps nothing but the settings written below)
+                juce::PropertiesFile settings (PluginUpdates::settingsFileForTests(), {});
+                settings.setValue ("updateLastVersion", "0.1.0");
+                settings.saveIfNeeded();
+                updates->noteWindowOpened();
+            }
+        }
+        if (update != "lit")
+            if (auto* tab = dynamic_cast<juce::Button*> (findById (*editor, "settingsTab")))
+                tab->onClick();
+    }
     if (juce::SystemStats::getEnvironmentVariable ("PARAGON_SNAPSHOT_PAGE", {}) == "settings")
         if (auto* tab = dynamic_cast<juce::Button*> (findById (*editor, "settingsTab")))
             tab->onClick();

@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.24)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "macOS architectures")
 
-project(ParagonX1 VERSION 0.56.1 LANGUAGES C CXX)
+project(ParagonX1 VERSION 0.57.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -48,6 +48,8 @@ target_sources(ParagonX1
         source/Parameters.cpp
         source/PluginProcessor.cpp
         source/PluginEditor.cpp
+        source/PluginUpdates.cpp
+        source/engine/Updates.cpp
         source/dsp/PitchDetector.cpp
         source/dsp/effects/CompGate.cpp
         source/dsp/effects/DeEsser.cpp
@@ -99,14 +101,15 @@ target_sources(ParagonX1
         source/ui/PerformanceControls.cpp
         source/ui/MainView.cpp
         source/ui/ParagonLookAndFeel.cpp
-        source/ui/Finish.cpp)
+        source/ui/Finish.cpp
+        source/ui/UpdatePanel.cpp)
 
 target_include_directories(ParagonX1 PUBLIC source)
 
 target_compile_definitions(ParagonX1
     PUBLIC
         JUCE_WEB_BROWSER=0
-        JUCE_USE_CURL=0
+        JUCE_USE_CURL=$<IF:$<PLATFORM_ID:Linux>,1,0>   # (0.57.0) HTTPS on Linux for CHECK FOR UPDATES (Windows uses WinINet)
         JUCE_VST3_CAN_REPLACE_VST2=0)
 
 target_link_libraries(ParagonX1
@@ -118,6 +121,12 @@ target_link_libraries(ParagonX1
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags)
+
+# (0.57.0) CHECK FOR UPDATES: JUCE's web streams on Linux go through libcurl (libcurl4-openssl-dev).
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_package(CURL REQUIRED)
+    target_link_libraries(ParagonX1 PUBLIC CURL::libcurl)
+endif()
 
 if(PARAGON_BUILD_TESTS)
     enable_testing()
